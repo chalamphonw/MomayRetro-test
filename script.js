@@ -78,6 +78,25 @@ document.addEventListener('DOMContentLoaded', async function() {
     return cache.lastFetch[key] && (Date.now() - cache.lastFetch[key] < duration);
   }
 
+  // ================= Chart Type Toggle State =================
+  let currentChartType = 'line'; // 'line' or 'doughnut'
+  let totalDonutChart = null;
+
+  // Generate minute labels for 24-hour period with 15-minute intervals
+  function generateMinuteLabels() {
+    const labels = [];
+    for (let i = 0; i < 1440; i++) { // 1440 นาที = 24 ชั่วโมง
+      if (i % 15 === 0) { // แสดงเวลาทุก 15 นาที
+        const hours = String(Math.floor(i / 60)).padStart(2, '0');
+        const minutes = String(i % 60).padStart(2, '0');
+        labels.push(`${hours}:${minutes}`);
+      } else {
+        labels.push(''); // เว้นว่างสำหรับนาทีอื่นๆ
+      }
+    }
+    return labels;
+  }
+
   function initializeTotalDonut() {
     const totalBarContainer = document.getElementById("Total_Bar");
     if (!totalBarContainer) return;
@@ -90,31 +109,39 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     const ctx = canvas.getContext("2d");
 
-    // สร้าง gradient แบบ radial สำหรับเอฟเฟกต์เรืองแสง
-    const gradient = ctx.createRadialGradient(
-      canvas.width / 2, canvas.height / 2, 0,
-      canvas.width / 2, canvas.height / 2, canvas.width / 2
-    );
-    gradient.addColorStop(0, "#FFEB99");    // เหลืองอ่อนตรงกลาง (เรืองแสง)
-    gradient.addColorStop(0.5, "#FFD54F");  // เหลืองสดใส
-    gradient.addColorStop(0.8, "#FBBF32");  // ส้มทอง
-    gradient.addColorStop(1, "#FF9800");    // ส้มเข้มขอบนอก
+    // สร้าง gradient แบบเส้นตรงสำหรับกราฟเส้น
+    const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    gradient.addColorStop(0, "rgba(255, 180, 0, 0.6)");    // ส้มทองที่บน
+    gradient.addColorStop(0.5, "rgba(255, 165, 0, 0.3)");  // ส้มที่กลาง
+    gradient.addColorStop(1, "rgba(255, 140, 0, 0.1)");    // ส้มอ่อนที่ล่าง
+
+    const minLabels = generateMinuteLabels();
 
     totalDonutChart = new Chart(ctx, {
-      type: "doughnut",
+      type: "line",
       data: {
-        labels: ["Current Power", "Remaining Capacity"],
+        labels: minLabels,
         datasets: [{
-          data: [0.01, 99.99],
-          backgroundColor: [gradient, "#f8f6f0"],
-          borderColor: ["#FBBF32", "#f8f6f0"],
+          label: "Electricity Usage",
+          data: new Array(1440).fill(0),
+          borderColor: "#FF8C00",
+          backgroundColor: gradient,
           borderWidth: 2,
-          cutout: "70%",
+          fill: true,
+          tension: 0.1,
+          pointRadius: 0,
+          pointBackgroundColor: "#FBBF32",
+          pointBorderColor: "#fff",
+          pointBorderWidth: 0,
+          pointHoverRadius: 0,
         }],
       },
       options: {
         responsive: false,
         maintainAspectRatio: false,
+        animation: {
+          duration: 0
+        },
         plugins: {
           legend: { display: false },
           tooltip: {
@@ -124,49 +151,116 @@ document.addEventListener('DOMContentLoaded', async function() {
             bodyColor: "#fff",
             cornerRadius: 8,
             callbacks: {
-              label: (context) => `${Math.round(context.parsed)}%`
+              label: (context) => `${Math.round(context.parsed.y)} kW`
+            }
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            grid: {
+              color: "rgba(255, 200, 100, 0.2)",
+              drawBorder: false
+            },
+            ticks: {
+              color: "#2c1810",
+              font: { size: 11, weight: 'bold' }
+            },
+            title: {
+              display: true,
+              text: "Power (kW)",
+              color: "#2c1810",
+              font: { size: 12, weight: 'bold' }
+            }
+          },
+          x: {
+            grid: { display: false },
+            ticks: {
+              color: "#2c1810",
+              font: { size: 9 }
             }
           }
         }
-      },
-      plugins: [
-        {
-          id: "drawInnerCircle",
-          beforeDraw(chart) {
-            const { ctx, width, height } = chart;
-            const centerX = width / 2;
-            const centerY = height / 2;
-            const innerRadius = chart.getDatasetMeta(0).data[0].innerRadius;
-
-            ctx.save();
-            const gradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, innerRadius);
-            gradient.addColorStop(0, "#fffef8");
-            gradient.addColorStop(1, "#f8f6f0");
-            ctx.fillStyle = gradient;
-            ctx.beginPath();
-            ctx.arc(centerX, centerY, innerRadius, 0, 2 * Math.PI);
-            ctx.fill();
-            ctx.restore();
-          },
-        },
-        {
-          id: "textCenter",
-          beforeDatasetsDraw(chart) {
-            const { width, height, ctx } = chart;
-            ctx.save();
-            const fontSize = Math.floor(height / 8);
-            ctx.font = `bold ${fontSize}px sans-serif`;
-            ctx.textBaseline = "middle";
-            ctx.textAlign = "center";
-            ctx.fillStyle = "#2c1810";
-
-            const totalPercent = chart.data.datasets[0].data[0];
-            ctx.fillText(`${Math.round(totalPercent)}%`, width / 2, height / 2);
-            ctx.restore();
-          },
-        },
-      ],
+      }
     });
+  }
+
+  // ================= Create Doughnut Chart =================
+  function createDoughnutChart() {
+    if (totalDonutChart) {
+      totalDonutChart.destroy();
+    }
+
+    const totalBarContainer = document.getElementById("Total_Bar");
+    const canvas = totalBarContainer.querySelector('canvas') || document.createElement('canvas');
+    
+    if (!canvas.parentNode) {
+      totalBarContainer.innerHTML = '';
+      totalBarContainer.appendChild(canvas);
+    }
+
+    canvas.width = totalBarContainer.offsetWidth;
+    canvas.height = totalBarContainer.offsetHeight;
+    const ctx = canvas.getContext("2d");
+
+    // Get floor1 percentage from latest power data
+    const floor1Percent = cache.powerData 
+      ? Math.min((cache.powerData / floor1_maxKW) * 100, 100) 
+      : 50;
+
+    totalDonutChart = new Chart(ctx, {
+      type: "doughnut",
+      data: {
+        labels: ["floor1 Usage", "Available"],
+        datasets: [{
+          data: [floor1Percent, 100 - floor1Percent],
+          backgroundColor: [
+            floor1Percent <= 50 ? "#FBBF32" : "#b82500",
+            "rgba(255, 140, 0, 0.15)"
+          ],
+          borderColor: "#74640a",
+          borderWidth: 2,
+        }]
+      },
+      options: {
+        responsive: false,
+        maintainAspectRatio: false,
+        animation: { duration: 0 },
+        plugins: {
+          legend: { display: false },
+          tooltip: { enabled: true },
+          datalabels: { display: false }
+        },
+        cutout: '65%'
+      }
+    });
+
+    // Add center text percentage
+    const totalBarText = document.getElementById('Total_Bar_Text');
+    if (totalBarText) {
+      totalBarText.textContent = `${Math.round(floor1Percent)}%`;
+    }
+    
+    // Ensure chart is updated immediately
+    if (totalDonutChart) {
+      totalDonutChart.update('none');
+    }
+  }
+
+  // ================= Toggle Chart Type =================
+  function toggleChartType() {
+    currentChartType = currentChartType === 'line' ? 'doughnut' : 'line';
+    
+    if (currentChartType === 'line') {
+      initializeTotalDonut();
+    } else {
+      createDoughnutChart();
+    }
+
+    // Update chart with latest data if available
+    if (cache.powerData !== null) {
+      renderPowerData(cache.powerData);
+    }
   }
 
   // ================= Progress bars =================
@@ -228,11 +322,32 @@ document.addEventListener('DOMContentLoaded', async function() {
     const totalPercent = Math.min((latest / total_maxKW) * 100, 100)
 
     if (totalDonutChart) {
-      totalDonutChart.data.datasets[0].data = [totalPercent, 100 - totalPercent]
+      if (currentChartType === 'line') {
+        // Line chart: shift and push data (rolling window)
+        const chartData = totalDonutChart.data.datasets[0].data;
+        chartData.shift(); // ลบตัวแรก
+        chartData.push(latest); // เพิ่มค่าใหม่ที่ท้าย
+      } else {
+        // Doughnut chart: update floor1 percentage
+        totalDonutChart.data.datasets[0].data = [floor1Percent, 100 - floor1Percent];
+      }
 
-      const barColor = totalPercent <= 50 ? "#FBBF32" : "#b82500"
-      totalDonutChart.data.datasets[0].backgroundColor = [barColor, "#e0e0e0"]
-      totalDonutChart.data.datasets[0].borderColor = [barColor, "#e0e0e0"]
+      // Update color based on floor1 percentage
+      const barColor = floor1Percent <= 50 ? "#FBBF32" : "#b82500"
+      totalDonutChart.data.datasets[0].backgroundColor = [
+        barColor,
+        "rgba(255, 140, 0, 0.15)"
+      ];
+
+      // Update center text for doughnut
+      const totalBarText = document.getElementById('Total_Bar_Text');
+      if (totalBarText) {
+        if (currentChartType === 'doughnut') {
+          totalBarText.textContent = `${Math.round(floor1Percent)}%`;
+        } else {
+          totalBarText.textContent = `${Math.round(totalPercent)}%`;
+        }
+      }
 
       totalDonutChart.update("none")
     }
@@ -264,8 +379,8 @@ document.addEventListener('DOMContentLoaded', async function() {
 
   initializeTotalDonut()
   updateBarsAndKW();
-  // Reduce frequency to avoid network congestion on refresh; use stale-while-revalidate for immediacy
-  setInterval(updateBarsAndKW, 2000);
+  // อัปเดตกราฟทุก 1 นาที (60000 มิลลิวินาที)
+  setInterval(updateBarsAndKW, 60000);
 
   // ================= Daily Bill =================
   const dailyBillEl = document.getElementById('DailyBill');
@@ -1808,6 +1923,15 @@ if ('Notification' in window && Notification.permission === 'default') {
       if (e.target === reportModal) {
         reportModal.style.display = "none";
       }
+    });
+  }
+
+  // ================= Chart Toggle Icon =================
+  const chartToggleIcon = document.getElementById('Chart_toggle_icon');
+  
+  if (chartToggleIcon) {
+    chartToggleIcon.addEventListener('click', () => {
+      toggleChartType();
     });
   }
 

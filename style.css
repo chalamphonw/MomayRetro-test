@@ -444,8 +444,8 @@ body::after {
 }
 .Meter {
   position: absolute;
-  right: 18px;
-  top: 60px;
+  right: 5px;
+  top: 40px;
   width: 80px;
   height: auto;
   padding: 10px;
@@ -501,11 +501,13 @@ font-size: 14px;
 /* กลุ่มไอคอนขวา */
 #Icons_group {
   position: absolute;
-  display: flex;
-  flex-direction: row;
-  gap: 2px;         /* ระยะห่างระหว่างไอคอน */
-  margin-left: 185px; /* ลดค่าจาก 60px → 20px เพื่อดันซ้าย */
-  margin-bottom: 10px; 
+  display: grid;
+  grid-template-columns: 1fr 1fr;  /* 2 columns */
+  grid-template-rows: 1fr 1fr;     /* 2 rows */
+  gap: 8px;                        /* ระยะห่างระหว่างไอคอน */
+  top: -30px;                      /* ขยับขึ้นติดกับด้านบนของ Main_Container */
+  right: -300px;                   /* วางทางขวาของ Main_Picinfo */
+  width: 90px;                     /* ความกว้างของ 2x2 grid */
 }
 
 
@@ -520,23 +522,42 @@ font-size: 14px;
 
 /* ปรับขนาดเฉพาะไอคอน */
 #Calendar_icon img { 
-  width: 30px; 
-  height: 30px; 
-  /* ปรับตำแหน่งเฉพาะ */
-  margin-top: 0px;  /* บวก/ลบเพื่อเลื่อนขึ้นลง */
+  width: 40px; 
+  height: 40px; 
+  margin-top: 0px;
 }
 
 #Kwang_icon img { 
-  width: 50px; 
-  height: 50px; 
-  margin-top: -5px; /* ตัวอย่างเลื่อนขึ้น 5px */
+  width: 40px; 
+  height: 40px; 
+  margin-top: 0px;
+}
+
+#Chart_toggle_icon {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+  cursor: pointer;
+  user-select: none;
+}
+
+#Chart_toggle_icon svg {
+  width: 24px;
+  height: 24px;
+  color: #2c1810;
+  stroke: #2c1810;
+  filter: drop-shadow(0.5px 0.5px 1px rgba(0, 0, 0, 0.2));
+  transition: all 0.3s ease;
 }
 
 #Bell_icon img { 
-  width: 50px; 
-  height: 50px; 
-  margin-top: -4px; /* ตัวอย่างเลื่อนลง 5px */
-  margin-left: -15px;
+  width: 40px; 
+  height: 40px; 
+  margin-top: 0px;
+  margin-left: 0px;
 }
 /* Hover / Active */
 .Navbar div img:hover  { transform: scale(1.1); opacity: 0.9; }
@@ -560,13 +581,46 @@ font-size: 14px;
   height: auto;
 }
 
-/* Meter */
-#Meter_Pic {
-  position: absolute;
-  top: 90px;          /* ปรับตำแหน่งบน */
-  left: 210px;         /* ปรับตำแหน่งซ้าย */
+/* ================= Chart Toggle Icon ================= */
+#Chart_toggle_icon {
+  width: 40px;
+  height: 40px;
   display: flex;
-  justify-content: flex-start;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+  cursor: pointer;
+  user-select: none;
+}
+
+#Chart_toggle_icon svg {
+  width: 24px;
+  height: 24px;
+  color: #2c1810;
+  stroke: #2c1810;
+  filter: drop-shadow(0.5px 0.5px 1px rgba(0, 0, 0, 0.2));
+  transition: all 0.3s ease;
+}
+
+#Chart_toggle_icon:hover svg {
+  color: #FF8C00;
+  stroke: #FF8C00;
+  transform: scale(1.1);
+}
+
+#Chart_toggle_icon:active svg {
+  transform: scale(0.95);
+}
+
+/* Meter */
+.Meter {
+  position: absolute;
+  top: 105px;                      /* อยู่ใต้ icon */
+  right: 5px;                      /* ติดขอบขวา */
+  width: 80px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   align-items: center;
   z-index: 50;
 }
@@ -729,14 +783,7 @@ font-size: 14px;
   margin-top: 30px;
 
   /* ขอบนอก + gradient */
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 30% 30%, 
-    #fff,
-    #fff 45%, 
-    #fff 55%, 
-    #fff 100%
-  );
+ 
   border: 4px solid #74640a;
 
   /* เงา inset + glow */
@@ -750,7 +797,7 @@ font-size: 14px;
 #Total_Bar canvas {
   width: 100% !important;
   height: 100% !important;
-  border-radius: 50%;
+  border-radius: 0;
   background: transparent;
 }
 
@@ -760,11 +807,14 @@ font-size: 14px;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  font-size: 22px;
+  font-size: 26px;
   font-weight: 700;
   color: #2c1810;
   text-align: center;
   pointer-events: none;
+  z-index: 10;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  white-space: nowrap;
 }
 
 
